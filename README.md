@@ -62,4 +62,4 @@ Emojis will be shown to highlight or potential red flags, such a negative karma 
 
 # Isuses, Feedback, or Feature Requests?
 
-Any issues, feedback, or feature requests, please send a [modmail to r/rapidremover_dev2](https://www.reddit.com/message/compose?to=%2Fr%2rapidremover_dev2&subject=RapidRemover%20feedback).
+Any issues, feedback, or feature requests, please send a [modmail to r/MajorParadoxApps](https://www.reddit.com/message/compose?to=%2Fr%2MajorParadoxApps2&subject=RapidRemover%20feedback).
