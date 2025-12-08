@@ -1,6 +1,7 @@
 
 import { Devvit, type FormField, Post, Comment, RedditAPIClient, SettingScope, SubredditData, SubredditInfo, ModeratorPermission, User, ModNote } from "@devvit/public-api";
 import { getAppSettings } from "./main.js";
+import { differenceInDays, differenceInHours, Duration, formatDistanceToNow, formatDuration, intervalToDuration } from "date-fns";
 
 Devvit.configure({
   redditAPI: true,
@@ -94,16 +95,11 @@ export async function checkForModPerms(context: Devvit.Context, requiredPerms : 
     return requiredPerms.every(p => perms.includes(p));
 }
 
-/**
- * Returns Reddit account age using the largest non-zero unit (e.g., "2 years" or "5 days").
- * @param userOrUsername Either a username string or a Reddit User object
- * @param reddit Reddit API client
- * @returns Object with { ageMs, ageText }
- */
 export async function getRedditAccountAgeInfo(
 	userOrUsername: string | User,
 	reddit: any
 ): Promise<{ ageMs: number; ageText: string }> {
+    let accountAge: string;
 	let user: User;
 
 	// Fetch user if string provided
@@ -114,68 +110,21 @@ export async function getRedditAccountAgeInfo(
 		user = userOrUsername;
 	}
 
-	// --- Normalize createdAt ---
-	let createdAt: Date;
-	const raw = (user as any).createdAt;
-
-	if (raw instanceof Date) {
-		createdAt = raw;
-	} else if (typeof raw === 'number') {
-		// Reddit often returns epoch seconds, not ms
-		createdAt = new Date(raw * 1000);
-	} else if (typeof raw === 'string') {
-		createdAt = new Date(raw);
-	} else {
-		throw new Error(`Unexpected createdAt type: ${typeof raw}`);
-	}
-
-	// Debug log if needed
-	console.log(`[DEBUG] Username: ${user.username}, createdAt type: ${typeof raw}, value: ${raw}, parsed: ${createdAt.toISOString()}`);
+	accountAge = formatDistanceToNow(user.createdAt);
+	// const units: (keyof Duration)[] = ["years", "months", "days"];
+	// if (differenceInDays(new Date(), user.createdAt) < 2) {
+	// 	units.push("hours");
+	// }
+	// if (differenceInHours(new Date(), user.createdAt) < 6) {
+	// 	units.push("minutes");
+	// }
+	// const duration = intervalToDuration({ start: user.createdAt, end: new Date() });
+	// accountAge = formatDuration(duration, { format: units });
 
 	const now = new Date();
-	const ageMs = now.getTime() - createdAt.getTime();
+	const ageMs = now.getTime() - user.createdAt.getTime();
 
-	// --- Calendar difference ---
-	let years = now.getFullYear() - createdAt.getFullYear();
-	let months = now.getMonth() - createdAt.getMonth();
-	let days = now.getDate() - createdAt.getDate();
-	let hours = now.getHours() - createdAt.getHours();
-	let minutes = now.getMinutes() - createdAt.getMinutes();
-	let seconds = now.getSeconds() - createdAt.getSeconds();
-
-	if (seconds < 0) { seconds += 60; minutes--; }
-	if (minutes < 0) { minutes += 60; hours--; }
-	if (hours < 0) { hours += 24; days--; }
-	if (days < 0) {
-		const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-		days += prevMonthDays;
-		months--;
-	}
-	if (months < 0) { months += 12; years--; }
-
-	const weeks = Math.floor(days / 7);
-	days = days % 7;
-
-	const units: [number, string][] = [
-		[years, 'year'],
-		[months, 'month'],
-		[weeks, 'week'],
-		[days, 'day'],
-		[hours, 'hour'],
-		[minutes, 'minute'],
-		[seconds, 'second'],
-	];
-
-	// --- Build single largest non-zero unit ---
-	let ageText = '0 seconds';
-	for (const [value, label] of units) {
-		if (value > 0) {
-			ageText = `${value} ${label}${value > 1 ? 's' : ''}`;
-			break;
-		}
-	}
-
-	return { ageMs, ageText };
+    return {ageMs, ageText: accountAge};
 }
 
 //
@@ -404,7 +353,7 @@ export async function getAuthorBreakdown(
             ?? [];
 	}
 
-	const maxNewUserAgeDays = 60;
+	const maxNewUserAgeDays = 60; //TODO make this a setting?
 	if (!detailed) {
 		let baseLine = `${repeatEmoji}u/${username} | Removals: ${removals} | Bans: ${bans} | Mutes: ${mutes}`;
 		let parenthesisInsert = undefined;
